@@ -3,12 +3,23 @@ name: Release Android APKs
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v2.5.1 or v2.5.1-beta.1; leave empty to use v<pubspec version>)'
+        required: false
+        type: string
+      prerelease:
+        description: 'Mark as a pre-release'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -18,13 +29,14 @@ defaults:
 jobs:
   release:
     runs-on: ubuntu-latest
-    env:
-      TAG: ${{ github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify tag matches app version
+      - name: Resolve and verify release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           version="$(sed -nE "s/^version:[[:space:]]*['\"]?([^'\"[:space:]#]+).*/\1/p" pubspec.yaml)"
@@ -33,10 +45,22 @@ jobs:
             echo '::error::Could not read version from pubspec.yaml.'
             exit 1
           fi
-          if [[ "$TAG" != "v$version" ]]; then
-            printf '::error::Tag %s does not match pubspec.yaml version (expected v%s).\n' "$TAG" "$version"
-            exit 1
+
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            tag="${INPUT_TAG:-v$version}"
+            if [[ "$tag" != v* ]]; then
+              printf '::error::Release tag %s must start with "v" (e.g. v%s).\n' "$tag" "$version"
+              exit 1
+            fi
+          else
+            tag="$GITHUB_REF_NAME"
+            if [[ "$tag" != "v$version" ]]; then
+              printf '::error::Tag %s does not match pubspec.yaml version (expected v%s).\n' "$tag" "$version"
+              exit 1
+            fi
           fi
+
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
 
       - name: Check signing secrets
         env:
@@ -168,20 +192,31 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
           set -euo pipefail
           release_args=()
-          if [[ "$TAG" == *-* ]]; then
-            release_args+=(--prerelease)
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ "$PRERELEASE" == "true" ]]; then
+              release_args+=(--prerelease)
+            fi
+            release_args+=(--target "$GITHUB_SHA")
+          else
+            if [[ "$TAG" == *-* ]]; then
+              release_args+=(--prerelease)
+            fi
+            release_args+=(--verify-tag)
           fi
           gh release create "$TAG" dist/*.apk dist/SHA256SUMS.txt \
-            --title "Ascent ${TAG#v}" --generate-notes --verify-tag "${release_args[@]}"
+            --title "Ascent ${TAG#v}" --generate-notes "${release_args[@]}"
 
       # GITHUB_TOKEN releases do not trigger the existing Discord workflow, so notify here.
       - name: Read release for Discord
         id: discord
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         run: |
           set -euo pipefail
