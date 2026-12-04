@@ -12,7 +12,9 @@
     "developer_option": {
       "status": "开发者选项状态: ",
       "enabled": "已启用",
-      "disabled": "未启用"
+      "disabled": "未启用",
+      "unknown": "未知",
+      "unknown_hint": "Android 17+ 隐藏了该状态，请确保已在系统设置中开启开发者选项"
     },
     "root": {
       "name": "获取链接",

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:ascent/global_state.dart';
 import 'package:ascent/components/widgets.dart';
+import 'package:ascent/utils/developer_options.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -38,9 +39,8 @@ class PairPage extends StatelessWidget {
   Widget build(BuildContext context) {
     // GlobalState.hasCert.value =
     //     File("${GlobalState.dataDir.path}/cert.pem").existsSync();
-    GlobalState.platform.invokeMethod('getDeveloperOptionEnabled').then(
-        (value) =>
-            logic.developerOptionEnabled.value = (value.toString() == "true"));
+    getDeveloperOptionState()
+        .then((state) => logic.developerOptionState.value = state);
 
     logic.foregroundServiceStartResult.listen((result) {
       if (!result) {
@@ -67,7 +67,7 @@ class PairPage extends StatelessWidget {
               MainButton(
                 title: tr('pair.guide.pair'),
                 bgColor: Colors.indigoAccent.withValues(alpha: 0.8),
-                isEnable: (logic.developerOptionEnabled.value &&
+                isEnable: (logic.developerOptionState.value.isAvailable &&
                     !GlobalState.hasCert.value),
                 onTap: () {
                   doPair();
@@ -79,7 +79,7 @@ class PairPage extends StatelessWidget {
               MainButton(
                 title: tr('pair.guide.reset'),
                 bgColor: Colors.orangeAccent.withValues(alpha: 0.8),
-                isEnable: (logic.developerOptionEnabled.value &&
+                isEnable: (logic.developerOptionState.value.isAvailable &&
                     GlobalState.hasCert.value),
                 onTap: () {
                   resetPair();

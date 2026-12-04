@@ -12,7 +12,9 @@
     "developer_option": {
       "status": "Developer Option Status: ",
       "enabled": "Enabled",
-      "disabled": "Disabled"
+      "disabled": "Disabled",
+      "unknown": "Unknown",
+      "unknown_hint": "Hidden by Android 17+. Please ensure Developer Options is enabled in Settings."
     },
     "root": {
       "name": "Get Link",

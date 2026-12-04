@@ -1,5 +1,6 @@
 import 'package:ascent/global_state.dart';
 import 'package:ascent/components/widgets.dart';
+import 'package:ascent/utils/developer_options.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -14,9 +15,8 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    GlobalState.platform.invokeMethod('getDeveloperOptionEnabled').then(
-        (value) =>
-            logic.developerOptionEnabled.value = (value.toString() == "true"));
+    getDeveloperOptionState()
+        .then((state) => logic.developerOptionState.value = state);
 
     return Material(
       child: Padding(
@@ -32,19 +32,39 @@ class HomePage extends StatelessWidget {
                       "home.developer_option.status",
                       style: TextStyle(fontSize: 20),
                     ).tr(),
-                    logic.developerOptionEnabled.value
-                        ? const Text(
-                            "home.developer_option.enabled",
-                            style: TextStyle(
-                                color: Colors.lightGreenAccent, fontSize: 20),
-                          ).tr()
-                        : const Text(
-                            "home.developer_option.disabled",
-                            style: TextStyle(
-                                color: Colors.redAccent, fontSize: 20),
-                          ).tr(),
+                    switch (logic.developerOptionState.value) {
+                      DeveloperOptionState.enabled => const Text(
+                          "home.developer_option.enabled",
+                          style: TextStyle(
+                              color: Colors.lightGreenAccent, fontSize: 20),
+                        ).tr(),
+                      DeveloperOptionState.unknown => const Text(
+                          "home.developer_option.unknown",
+                          style: TextStyle(
+                              color: Colors.amberAccent, fontSize: 20),
+                        ).tr(),
+                      DeveloperOptionState.disabled => const Text(
+                          "home.developer_option.disabled",
+                          style:
+                              TextStyle(color: Colors.redAccent, fontSize: 20),
+                        ).tr(),
+                    },
                   ],
                 ),
+                if (logic.developerOptionState.value ==
+                    DeveloperOptionState.unknown) ...[
+                  const SizedBox(
+                    height: 8,
+                  ),
+                  const Text(
+                    "home.developer_option.unknown_hint",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                    ),
+                  ).tr(),
+                ],
                 const SizedBox(
                   height: 20,
                 ),
@@ -150,7 +170,7 @@ class HomePage extends StatelessWidget {
                 MainButton(
                   title: tr('home.pairing.name'),
                   bgColor: Colors.cyan.withValues(alpha: 0.8),
-                  isEnable: (logic.developerOptionEnabled.value &&
+                  isEnable: (logic.developerOptionState.value.isAvailable &&
                       !GlobalState.hasCert.value),
                   onTap: () {
                     Get.toNamed("/pair");
@@ -162,7 +182,7 @@ class HomePage extends StatelessWidget {
                 MainButton(
                   title: tr('home.connect.name'),
                   bgColor: Colors.indigoAccent.withValues(alpha: 0.8),
-                  isEnable: ((logic.developerOptionEnabled.value &&
+                  isEnable: ((logic.developerOptionState.value.isAvailable &&
                           GlobalState.hasCert.value) ||
                       GlobalState.rootEnabled.value || GlobalState.shizukuEnabled.value),
                   onTap: () {

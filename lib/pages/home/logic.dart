@@ -1,5 +1,7 @@
+import 'package:ascent/utils/developer_options.dart';
 import 'package:get/get.dart';
 
 class HomeLogic extends GetxController {
-  Rx<bool> developerOptionEnabled = false.obs;
+  Rx<DeveloperOptionState> developerOptionState =
+      DeveloperOptionState.disabled.obs;
 }
